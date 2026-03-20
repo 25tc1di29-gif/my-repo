@@ -1,0 +1,193 @@
+<html>
+
+<head>
+ 
+  <title>Address Book</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>&#x1F4D2; Address Book</h1>
+  <span id="totalCount">0 contacts</span>
+</header>
+
+<div class="layout">
+
+  
+  <div class="panel">
+    <h2 id="formTitle">Add Contact</h2>
+    <label>Name *</label>
+    <input type="text" id="inName"    placeholder="e.g. Divy jain"/>
+    <label>Phone</label>
+    <input type="text" id="inPhone"   placeholder="e.g. +91 00000 00000"/>
+    <label>Email</label>
+    <input type="text" id="inEmail"   placeholder="e.g. some@mail.com"/>
+    <label>Address</label>
+    <input type="text" id="inAddress" placeholder="e.g. Jaipur,Rajasthan"/>
+    <div class="btn-row">
+      <button id="btnSubmit" class="btn-red" onclick="submitForm()">Add Contact</button>
+      <button class="btn-ghost" onclick="resetForm()">✕</button>
+    </div>
+  </div>
+
+  
+  <div>
+    <div class="search-row">
+      <input type="text" id="searchBox" placeholder="Search by name..." oninput="renderTable()"/>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Phone</th>
+            <th>Email</th>
+            <th>Address</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+ 
+  var contacts = JSON.parse(localStorage.getItem("contacts") || "[]");
+  var editIndex = -1;   
+
+
+  function save() {
+    localStorage.setItem("contacts", JSON.stringify(contacts));
+  }
+
+  
+  function submitForm() {
+    var name    = document.getElementById("inName").value.trim();
+    var phone   = document.getElementById("inPhone").value.trim();
+    var email   = document.getElementById("inEmail").value.trim();
+    var address = document.getElementById("inAddress").value.trim();
+
+    if (name === "") {
+      showToast("Name cannot be empty!");
+      return;
+    }
+
+    if (editIndex === -1) {
+    
+      contacts.push({ name: name, phone: phone, email: email, address: address });
+      showToast("Contact added!");
+    } else {
+     
+      contacts[editIndex] = { name: name, phone: phone, email: email, address: address };
+      showToast("Contact updated!");
+    }
+
+    save();
+    resetForm();
+    renderTable();
+  }
+
+  
+  function startEdit(index) {
+    editIndex = index;
+    var c = contacts[index];
+
+    document.getElementById("inName").value    = c.name;
+    document.getElementById("inPhone").value   = c.phone;
+    document.getElementById("inEmail").value   = c.email;
+    document.getElementById("inAddress").value = c.address;
+
+    document.getElementById("formTitle").textContent = "Edit Contact";
+    document.getElementById("btnSubmit").textContent = "Save Changes";
+    document.getElementById("btnSubmit").className   = "btn-amber";
+  }
+
+  function deleteContact(index) {
+    var name = contacts[index].name;
+    if (!confirm("Delete " + name + "?")) return;
+    contacts.splice(index, 1);      // remove 1 item at position index
+    if (editIndex === index) resetForm();
+    save();
+    renderTable();
+    showToast("Deleted " + name);
+  }
+
+// console.log('hi divy');
+  function resetForm() {
+    editIndex = -1;
+    document.getElementById("inName").value    = "";
+    document.getElementById("inPhone").value   = "";
+    document.getElementById("inEmail").value   = "";
+    document.getElementById("inAddress").value = "";
+    document.getElementById("formTitle").textContent = "Add Contact";
+    document.getElementById("btnSubmit").textContent = "Add Contact";
+    document.getElementById("btnSubmit").className   = "btn-red";
+  }
+
+ 
+  function renderTable() {
+    var query = document.getElementById("searchBox").value.toLowerCase();
+    var tbody = document.getElementById("tableBody");
+    tbody.innerHTML = "";
+
+    
+    var filtered = [];
+    for (var i = 0; i < contacts.length; i++) {
+      if (contacts[i].name.toLowerCase().indexOf(query) !== -1) {
+        filtered.push({ data: contacts[i], realIndex: i });
+      }
+    }
+
+   
+    document.getElementById("totalCount").textContent =
+      contacts.length + (contacts.length === 1 ? " contact" : " contacts");
+
+  
+    if (filtered.length === 0) {
+      tbody.innerHTML =
+        '<tr><td colspan="5">' +
+        '<div class="empty">' +
+        '<div>' + (contacts.length === 0 ? "📭" : "🔍") + '</div>' +
+        (contacts.length === 0 ? "No contacts yet." : "No results found.") +
+        '</div></td></tr>';
+      return;
+    }
+
+
+    for (var j = 0; j < filtered.length; j++) {
+      var c   = filtered[j].data;
+      var idx = filtered[j].realIndex;
+      var row = document.createElement("tr");
+      row.innerHTML =
+        '<td class="td-name">'  + c.name    + '</td>' +
+        '<td class="td-muted">' + c.phone   + '</td>' +
+        '<td class="td-muted">' + c.email   + '</td>' +
+        '<td class="td-muted">' + c.address + '</td>' +
+        '<td>' +
+          '<button class="act-btn act-edit" onclick="startEdit(' + idx + ')">Edit</button>' +
+          '<button class="act-btn act-del"  onclick="deleteContact(' + idx + ')">Delete</button>' +
+        '</td>';
+      tbody.appendChild(row);
+    }
+  }
+
+ 
+  function showToast(msg) {
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.className = "show";
+    setTimeout(function() { t.className = ""; }, 2200);
+  }
+
+ 
+  renderTable();
+</script>
+
+</body>
+</html>
